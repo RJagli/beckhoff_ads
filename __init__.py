@@ -18,6 +18,7 @@ from homeassistant.helpers.reload import async_setup_reload_service
 
 from .const import (
     CONF_AMS_NET_ID,
+    CONF_CONTROLLER,
     CONF_ENTITIES,
     CONF_HOST,
     CONF_PORT,
@@ -45,6 +46,7 @@ ENTITY_SCHEMA = vol.Schema({
     vol.Required("name"): cv.string,
     vol.Required("type"): vol.In(ENTITY_TYPES),
     vol.Required("plc_address"): cv.string,
+    vol.Optional(CONF_CONTROLLER): cv.string,
     vol.Optional("unit_of_measurement"): cv.string,
     vol.Optional("device_class"): cv.string,
     vol.Optional("icon"): cv.string,
@@ -96,7 +98,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     
     # Load YAML configuration
     yaml_config = await _load_yaml_config(hass)
-    entities_config = yaml_config.get(CONF_ENTITIES, [])
+    entities_config = _get_controller_entities_config(
+        hass, entry, yaml_config.get(CONF_ENTITIES, [])
+    )
     
     # Create and setup hub
     hub = BeckhoffADSHub(hass, host, port, ams_net_id, entities_config)
@@ -124,6 +128,44 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await hub.async_close()
     
     return unload_ok
+
+
+def _get_controller_entities_config(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    entities_config: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Return entities assigned to this controller.
+
+    Controller is the AMS Net ID configured for the matching config entry.
+    Unassigned legacy entities remain supported for a single-controller setup.
+    """
+    controller = entry.data[CONF_AMS_NET_ID]
+    configured_controllers = hass.config_entries.async_entries(DOMAIN)
+
+    if len(configured_controllers) == 1:
+        return [
+            config
+            for config in entities_config
+            if config.get(CONF_CONTROLLER) in (None, controller)
+        ]
+
+    unassigned_entities = [
+        config for config in entities_config if CONF_CONTROLLER not in config
+    ]
+    if unassigned_entities:
+        _LOGGER.warning(
+            "Ignoring %d unassigned Beckhoff ADS entities because multiple "
+            "controllers are configured. Set 'controller' to the controller's "
+            "AMS Net ID for each entity.",
+            len(unassigned_entities),
+        )
+
+    return [
+        config
+        for config in entities_config
+        if config.get(CONF_CONTROLLER) == controller
+    ]
 
 
 async def _load_yaml_config(hass: HomeAssistant) -> dict[str, Any]:

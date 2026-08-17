@@ -127,5 +127,4 @@ class BeckhoffADSEntity(Entity):
             "name": f"Beckhoff PLC ({self._hub.host})",
             "manufacturer": "Beckhoff",
             "model": "TwinCAT PLC",
-            "sw_version": "TwinCAT 3",
         }

@@ -4,12 +4,13 @@ DOMAIN = "beckhoff_ads"
 
 # Configuration keys
 CONF_AMS_NET_ID = "ams_net_id"
+CONF_CONTROLLER = "controller"
 CONF_HOST = "host"
 CONF_PORT = "port"
 CONF_ENTITIES = "entities"
 
 # Default values
-DEFAULT_PORT = 851
+DEFAULT_PORT = 801
 DEFAULT_SCAN_INTERVAL = 5  # seconds
 
 # Entity types

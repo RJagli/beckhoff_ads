@@ -1,4 +1,12 @@
-# Beckhoff ADS Home Assistant Integration
+# Beckhoff ADS Multi Controller
+
+This is a fork of [marcinwadon/beckhoff_ads](https://github.com/marcinwadon/beckhoff_ads) maintained by [RJagli](https://github.com/RJagli). It adds controller-specific entity configuration for installations with multiple TwinCAT 2 or TwinCAT 3 PLCs.
+
+## Fork-specific changes
+
+- Supports multiple PLC controllers by assigning every YAML entity to an AMS Net ID.
+- Uses ADS port 801 as the default for new TwinCAT 2 controller entries.
+- This fork was adapted with AI-assisted development. The maintainer is responsible for reviewing, testing, and maintaining all changes.
 
 A Home Assistant custom integration for connecting to Beckhoff TwinCAT PLCs using the ADS (Automation Device Specification) protocol. Monitor and control PLC variables in real-time with automatic reconnection and comprehensive error handling.
 
@@ -36,7 +44,10 @@ A Home Assistant custom integration for connecting to Beckhoff TwinCAT PLCs usin
 
 ### HACS Installation
 
-This integration can be installed via HACS by adding this repository as a custom repository.
+1. In HACS, open **Integrations** and select the three-dot menu.
+2. Select **Custom repositories**.
+3. Add `https://github.com/RJagli/beckhoff_ads` with category **Integration**.
+4. Install **Beckhoff ADS Multi Controller** and restart Home Assistant.
 
 ## Configuration
 
@@ -45,12 +56,12 @@ This integration can be installed via HACS by adding this repository as a custom
 Configure the PLC connection through the Home Assistant UI:
 
 - **Host**: IP address of your Beckhoff PLC
-- **Port**: ADS port (default: 851)
+- **Port**: ADS port (default: 801 for TwinCAT 2; normally 851 for TwinCAT 3)
 - **AMS Net ID**: Your PLC's AMS Net ID (e.g., "5.151.200.65.1.1")
 
 ### Entity Configuration
 
-Create a `beckhoff_ads.yaml` file in your Home Assistant configuration directory to define your PLC variables:
+Create a `beckhoff_ads.yaml` file in your Home Assistant configuration directory to define your PLC variables. For a single controller, `controller` is optional. When more than one controller is configured, every entity must set `controller` to the AMS Net ID of the controller that owns the variable:
 
 ```yaml
 beckhoff_ads:
@@ -58,6 +69,7 @@ beckhoff_ads:
     # Temperature sensor with scaling
     - name: "Reactor Temperature"
       type: sensor
+      controller: "5.151.200.65.1.1"
       plc_address: "GVL.rReactorTemp"
       plc_type: "REAL"
       unit_of_measurement: "°C"
@@ -69,6 +81,7 @@ beckhoff_ads:
     # Process running status
     - name: "Process Running"
       type: binary_sensor
+      controller: "5.151.200.65.1.1"
       plc_address: "MAIN.bProcessRunning"
       plc_type: "BOOL"
       device_class: "running"
@@ -76,12 +89,14 @@ beckhoff_ads:
     # Motor control
     - name: "Main Motor"
       type: switch
+      controller: "5.151.200.65.1.1"
       plc_address: "IO.bMotorStart"
       plc_type: "BOOL"
 
     # Speed setpoint
     - name: "Motor Speed"
       type: number
+      controller: "5.151.200.65.1.1"
       plc_address: "MAIN.iMotorSpeed"
       plc_type: "INT"
       min_value: 0
@@ -92,6 +107,7 @@ beckhoff_ads:
     # Operating mode selection
     - name: "Operating Mode"
       type: select
+      controller: "5.151.200.65.1.1"
       plc_address: "MAIN.eOperatingMode"
       plc_type: "INT"
       options:
@@ -108,6 +124,7 @@ beckhoff_ads:
 - `plc_address`: PLC variable address
 
 #### Optional Fields
+- `controller`: AMS Net ID of the controller that owns the entity. Required for every entity when multiple controllers are configured.
 - `plc_type`: PLC data type (default: "REAL")
 - `scan_interval`: Update frequency in seconds (default: 5)
 - `use_notifications`: Enable real-time updates (default: true)
@@ -193,9 +210,9 @@ entities:
 ### Connection Issues
 
 1. **Verify network connectivity**: Ping the PLC IP address
-2. **Check ADS port**: Default is 851, verify in TwinCAT System Manager
+2. **Check ADS port**: TwinCAT 2 PLC Runtime 1 normally uses 801; TwinCAT 3 normally uses 851
 3. **AMS Net ID**: Must match exactly what's configured in TwinCAT
-4. **Firewall**: Ensure ADS port (851) is open
+4. **Firewall**: Ensure the ADS Router port (48898) is open
 5. **ADS Route**: May need to add route in TwinCAT
 
 ### Debug Logging
@@ -227,6 +244,12 @@ logger:
 - Verify PLC data type matches configuration
 - Enable debug logging to see detailed error messages
 
+### Multiple TwinCAT 2 Controllers
+
+1. Add one **Beckhoff ADS** config entry for each controller, using its own IP address, AMS Net ID, and port 801.
+2. Configure an ADS route from the Home Assistant host to each controller.
+3. Set `controller` on every YAML entity to the owning controller's AMS Net ID. Variables with identical PLC addresses can therefore be used on different controllers without conflict.
+
 ### Performance Tips
 
 - Use notifications (`use_notifications: true`) for best performance
@@ -253,7 +276,9 @@ logger:
 
 ## Contributing
 
-Issues and pull requests are welcome at: https://github.com/marcinwadon/beckhoff_ads
+Report issues for this fork at: https://github.com/RJagli/beckhoff_ads/issues
+
+Changes unrelated to multiple-controller support should be contributed to the upstream project: https://github.com/marcinwadon/beckhoff_ads
 
 ## License
 
