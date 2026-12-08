@@ -1,0 +1,55 @@
+reload_yaml:
+  name: Reload YAML configuration
+  description: Reload entities configuration from beckhoff_ads.yaml.
+
+write_data_by_name:
+  name: Write data by name
+  description: >-
+    Write a value to a PLC variable. Compatible with ads.write_data_by_name;
+    'controller' is only required when multiple controllers are configured.
+  fields:
+    controller:
+      name: Controller
+      description: AMS Net ID of the target controller.
+      example: "5.43.159.145.1.1"
+      selector:
+        text:
+    adsvar:
+      name: ADS variable
+      description: Name of the PLC variable, e.g. .Lighting_Bedroom or MAIN.bValue.
+      required: true
+      example: ".Lighting_Bedroom"
+      selector:
+        text:
+    adstype:
+      name: ADS type
+      description: Data type of the PLC variable.
+      required: true
+      example: bool
+      selector:
+        select:
+          options:
+            - bool
+            - byte
+            - sint
+            - usint
+            - int
+            - uint
+            - word
+            - dint
+            - udint
+            - dword
+            - real
+            - lreal
+            - string
+            - time
+            - date
+            - date_and_time
+            - tod
+    value:
+      name: Value
+      description: Value to write.
+      required: true
+      example: 1
+      selector:
+        text:

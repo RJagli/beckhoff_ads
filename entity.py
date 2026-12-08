@@ -14,6 +14,11 @@ from .hub import BeckhoffADSHub
 _LOGGER = logging.getLogger(__name__)
 
 
+def build_unique_id(host: str, ams_net_id: str, plc_address: str) -> str:
+    """Return the unique ID of an entity."""
+    return f"{host}_{ams_net_id}_{plc_address}"
+
+
 class BeckhoffADSEntity(Entity):
     """Base class for Beckhoff ADS entities."""
 
@@ -26,9 +31,14 @@ class BeckhoffADSEntity(Entity):
         
         # Entity attributes
         self._attr_name = config["name"]
-        self._attr_unique_id = f"{hub.host}_{hub.ams_net_id}_{config['plc_address']}"
+        self._attr_unique_id = build_unique_id(
+            hub.host, hub.ams_net_id, config["plc_address"]
+        )
         self._attr_icon = config.get("icon")
         self._attr_available = False
+        if default_entity_id := config.get("default_entity_id"):
+            # Only used when the entity is registered for the first time
+            self.entity_id = default_entity_id
         
         # Notification support
         self._use_notifications = config.get("use_notifications", True)

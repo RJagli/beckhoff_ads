@@ -65,13 +65,14 @@ class BeckhoffADSHub:
         self._operation_timeout = 5.0  # seconds for read/write operations
         self._consecutive_timeouts = 0
         self._max_consecutive_timeouts = 5
+        self._remove_connection_monitor = None
 
     async def async_setup(self) -> None:
         """Set up the hub."""
         await self._async_connect()
         
         # Start reconnection monitoring
-        async_track_time_interval(
+        self._remove_connection_monitor = async_track_time_interval(
             self.hass, self._async_check_connection, timedelta(seconds=5)
         )
 
@@ -94,6 +95,9 @@ class BeckhoffADSHub:
 
     async def async_close(self) -> None:
         """Close the hub."""
+        if self._remove_connection_monitor:
+            self._remove_connection_monitor()
+            self._remove_connection_monitor = None
         if self._reconnect_task:
             self._reconnect_task.cancel()
         

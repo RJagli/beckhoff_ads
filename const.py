@@ -5,9 +5,19 @@ DOMAIN = "beckhoff_ads"
 # Configuration keys
 CONF_AMS_NET_ID = "ams_net_id"
 CONF_CONTROLLER = "controller"
+CONF_CONTROLLERS = "controllers"
+CONF_DEFAULT_ENTITY_ID = "default_entity_id"
 CONF_HOST = "host"
 CONF_PORT = "port"
 CONF_ENTITIES = "entities"
+
+# Legacy Home Assistant "ads" integration compatibility
+LEGACY_ADS_DOMAIN = "ads"
+CONF_ADSVAR = "adsvar"
+CONF_ADSTYPE = "adstype"
+CONF_DIVISOR = "divisor"
+LEGACY_ADS_TYPES = {"date_and_time": "DT"}
+SERVICE_WRITE_DATA_BY_NAME = "write_data_by_name"
 
 # Default values
 DEFAULT_PORT = 801

@@ -6,6 +6,7 @@ This is a fork of [marcinwadon/beckhoff_ads](https://github.com/marcinwadon/beck
 
 - Supports multiple PLC controllers by assigning every YAML entity to an AMS Net ID.
 - Uses ADS port 801 as the default for new TwinCAT 2 controller entries.
+- Simplifies migration from the built-in Home Assistant `ads` integration (see [Migrating from the built-in `ads` integration](#migrating-from-the-built-in-ads-integration)).
 - This fork was adapted with AI-assisted development. The maintainer is responsible for reviewing, testing, and maintaining all changes.
 
 A Home Assistant custom integration for connecting to Beckhoff TwinCAT PLCs using the ADS (Automation Device Specification) protocol. Monitor and control PLC variables in real-time with automatic reconnection and comprehensive error handling.
@@ -124,7 +125,8 @@ beckhoff_ads:
 - `plc_address`: PLC variable address
 
 #### Optional Fields
-- `controller`: AMS Net ID of the controller that owns the entity. Required for every entity when multiple controllers are configured.
+- `controller`: AMS Net ID of the controller that owns the entity. Required for every entity when multiple controllers are configured (or use a `controllers:` group, see below).
+- `default_entity_id`: Entity ID used when the entity is created for the first time (e.g. `sensor.hall_temperature`). Entries written with `adsvar` default to the ID the built-in `ads` integration would have created from `name`.
 - `plc_type`: PLC data type (default: "REAL")
 - `scan_interval`: Update frequency in seconds (default: 5)
 - `use_notifications`: Enable real-time updates (default: true)
@@ -136,6 +138,7 @@ beckhoff_ads:
 - `factor`: Scaling factor (default: 1.0)
 - `offset`: Offset value (default: 0.0)
 - `precision`: Decimal places (default: none)
+- `state_class`: Home Assistant state class (e.g. `measurement`)
 
 #### Number-Specific Options
 - `min_value`: Minimum value (default: 0)
@@ -171,6 +174,67 @@ The integration provides several services for management:
 
 ### `beckhoff_ads.reload_yaml`
 Reloads entity configuration from YAML without restarting Home Assistant.
+
+### `beckhoff_ads.write_data_by_name`
+Writes a value to a PLC variable. Same fields as the built-in `ads.write_data_by_name` plus an optional `controller` (AMS Net ID), which is required only when multiple controllers are configured. `adstype` accepts `bool`, `byte`, `sint`, `usint`, `int`, `uint`, `word`, `dint`, `udint`, `dword`, `real`, `lreal`, `string`, `time`, `date`, `date_and_time` and `tod` (upper case PLC names such as `INT` work too).
+
+```yaml
+action: beckhoff_ads.write_data_by_name
+data:
+  controller: "5.151.200.65.1.1"  # optional with a single controller
+  adsvar: .Lighting_Bedroom
+  adstype: bool
+  value: 1
+```
+
+## Migrating from the built-in `ads` integration
+
+1. Back up Home Assistant.
+2. Install this integration and add the controller in the UI (same AMS Net ID, IP address and port as `ads:` → `device`, `ip_address`, `port`). The existing ADS route on the PLC keeps working.
+3. Create `beckhoff_ads.yaml` and paste your existing `binary_sensor`, `sensor`, `switch` and `select` entries with `platform: ads` unchanged under `beckhoff_ads:`:
+
+   ```yaml
+   beckhoff_ads:
+     binary_sensor:
+       - platform: ads          # optional, may be kept
+         name: Hall MLight
+         adsvar: .MLight_Hall
+         device_class: running
+     sensor:
+       - platform: ads
+         name: Hall MSetTemp
+         adsvar: .MSetTemp_Hall
+         adstype: int
+         unit_of_measurement: °C
+   ```
+
+   Entries written with `adsvar` keep the legacy meaning: `adstype` is accepted, sensors default to `int`, and `factor` divides the raw value exactly like the built-in integration.
+
+   With multiple controllers, group the entries per controller instead of adding `controller` to each entry:
+
+   ```yaml
+   beckhoff_ads:
+     controllers:
+       - controller: "192.168.1.10.1.1"
+         binary_sensor:
+           - platform: ads
+             name: Hall MLight
+             adsvar: .MLight_Hall
+       - controller: "192.168.1.11.1.1"
+         sensor:
+           - platform: ads
+             name: Ventilation Stage
+             adsvar: .wR_Stage
+             adstype: word
+   ```
+4. Replace `ads.write_data_by_name` with `beckhoff_ads.write_data_by_name` in templates, scripts and automations. All other fields stay unchanged; with multiple controllers add `controller: "<AMS Net ID>"` to the action data.
+5. Remove `ads:` and all `platform: ads` entries from `configuration.yaml` and restart Home Assistant.
+
+On that restart the integration takes over the entity registry entries of the legacy entities (matched by ADS variable name). Entity IDs, names, areas, customizations and history are kept, so templates, dashboards and automations continue to work. While `ads:` is still configured, entities that belong to the legacy integration are skipped to avoid duplicate `_2` entity IDs; the write action can already be tested in parallel. To roll back, restore the backup.
+
+Moving a legacy configuration to a different Home Assistant instance also works: entries written with `adsvar` get the same entity IDs the built-in integration would have created, so copied templates keep working. Their history stays on the old instance.
+
+Not supported: legacy `cover`, `light` and `valve` platforms.
 
 ### `beckhoff_ads.force_reconnect`
 Forces a reconnection to the PLC when the integration becomes unresponsive.

@@ -24,6 +24,28 @@
       "name": "Reload YAML Configuration",
       "description": "Reload entities configuration from YAML file"
     },
+    "write_data_by_name": {
+      "name": "Write data by name",
+      "description": "Write a value to a PLC variable. Compatible with ads.write_data_by_name.",
+      "fields": {
+        "controller": {
+          "name": "Controller",
+          "description": "AMS Net ID of the target controller. Only required with multiple controllers."
+        },
+        "adsvar": {
+          "name": "ADS variable",
+          "description": "Name of the PLC variable."
+        },
+        "adstype": {
+          "name": "ADS type",
+          "description": "Data type of the PLC variable."
+        },
+        "value": {
+          "name": "Value",
+          "description": "Value to write."
+        }
+      }
+    },
     "force_reconnect": {
       "name": "Force Reconnect",
       "description": "Force reconnection to PLC (use when integration becomes unresponsive)"

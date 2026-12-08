@@ -40,18 +40,33 @@ class BeckhoffADSSensor(BeckhoffADSEntity, SensorEntity):
         super().__init__(hub, config)
         self._attr_native_unit_of_measurement = config.get("unit_of_measurement")
         self._attr_device_class = config.get("device_class")
+        self._attr_state_class = config.get("state_class")
         self._plc_type_name = config.get("plc_type", "REAL")
         
         # Scaling and formatting options
         self._factor = config.get("factor", 1.0)
+        self._divisor = config.get("divisor")
         self._offset = config.get("offset", 0.0)
         self._precision = config.get("precision", None)
 
     def _apply_scaling(self, raw_value: Any) -> float:
         """Apply scaling factor and offset to raw PLC value."""
+        if (
+            isinstance(raw_value, int)
+            and not isinstance(raw_value, bool)
+            and self._divisor is None
+            and self._factor == 1
+            and self._offset == 0
+        ):
+            # Keep integer states unchanged (e.g. "2", not "2.0")
+            return raw_value
         try:
             # Convert to float and apply scaling: scaled = (raw * factor) + offset
-            scaled_value = (float(raw_value) * self._factor) + self._offset
+            scaled_value = float(raw_value)
+            if self._divisor is not None:
+                # Legacy 'ads' semantics: factor divides the raw value
+                scaled_value /= self._divisor
+            scaled_value = (scaled_value * self._factor) + self._offset
             
             # Apply precision if specified
             if self._precision is not None:
