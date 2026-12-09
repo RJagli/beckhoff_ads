@@ -18,6 +18,7 @@ CONF_ADSTYPE = "adstype"
 CONF_DIVISOR = "divisor"
 LEGACY_ADS_TYPES = {"date_and_time": "DT"}
 SERVICE_WRITE_DATA_BY_NAME = "write_data_by_name"
+SERVICE_FORCE_RECONNECT = "force_reconnect"
 
 # Default values
 DEFAULT_PORT = 801

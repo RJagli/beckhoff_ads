@@ -53,3 +53,16 @@ write_data_by_name:
       example: 1
       selector:
         text:
+
+force_reconnect:
+  name: Force reconnect
+  description: >-
+    Close and reopen the connection to a controller. Reconnects all
+    controllers when 'controller' is omitted.
+  fields:
+    controller:
+      name: Controller
+      description: AMS Net ID of the controller to reconnect.
+      example: "5.43.159.145.1.1"
+      selector:
+        text:

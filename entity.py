@@ -68,14 +68,9 @@ class BeckhoffADSEntity(Entity):
         """Setup ADS notification for this entity."""
         plc_type = self._get_plc_type()
         if plc_type:
-            def setup_notification():
-                return self._hub.add_device_notification(
-                    self._plc_address, plc_type, self._notification_callback
-                )
-            
             try:
-                self._notification_handle = await self.hass.async_add_executor_job(
-                    setup_notification
+                self._notification_handle = await self._hub.async_add_device_notification(
+                    self._plc_address, plc_type, self._notification_callback
                 )
                 if self._notification_handle:
                     _LOGGER.debug("Setup notification for %s", self.entity_id)

@@ -40,6 +40,7 @@ from .const import (
     RECONNECT_BACKOFF_FACTOR,
     RECONNECT_INITIAL_DELAY,
     RECONNECT_MAX_DELAY,
+    SERVICE_FORCE_RECONNECT,
     SERVICE_WRITE_DATA_BY_NAME,
     YAML_CONFIG_FILE,
 )
@@ -324,6 +325,27 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
         SERVICE_WRITE_DATA_BY_NAME,
         write_data_by_name,
         schema=SCHEMA_SERVICE_WRITE_DATA_BY_NAME,
+    )
+
+    async def force_reconnect(call: ServiceCall) -> None:
+        """Reconnect one controller, or all controllers if none is given."""
+        controller = call.data.get(CONF_CONTROLLER)
+        if controller is None:
+            hubs = [
+                hub
+                for hub in hass.data.get(DOMAIN, {}).values()
+                if isinstance(hub, BeckhoffADSHub)
+            ]
+        else:
+            hubs = [_get_target_hub(hass, controller)]
+        for hub in hubs:
+            await hub.async_force_reconnect()
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_FORCE_RECONNECT,
+        force_reconnect,
+        schema=vol.Schema({vol.Optional(CONF_CONTROLLER): cv.string}),
     )
     
     return True

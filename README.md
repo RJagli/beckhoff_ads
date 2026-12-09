@@ -237,7 +237,7 @@ Moving a legacy configuration to a different Home Assistant instance also works:
 Not supported: legacy `cover`, `light` and `valve` platforms.
 
 ### `beckhoff_ads.force_reconnect`
-Forces a reconnection to the PLC when the integration becomes unresponsive.
+Forces a reconnection to the PLC when the integration becomes unresponsive. Optional `controller` (AMS Net ID) selects one controller; without it all controllers reconnect.
 
 ## Usage Examples
 
